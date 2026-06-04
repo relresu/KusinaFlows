@@ -19,6 +19,47 @@
 
 <body>
 
+  <!-- LOGIN PAGE -->
+  <div id="loginPage" class="login-container">
+    <div class="login-box">
+      <h1>KusinaFlow</h1>
+      <p class="login-subtitle">Inventory Management System</p>
+      
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginUsername">Username:</label>
+          <input 
+            type="text" 
+            id="loginUsername" 
+            placeholder="Enter username"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Password:</label>
+          <input 
+            type="password" 
+            id="loginPassword" 
+            placeholder="Enter password"
+            required
+          >
+        </div>
+
+        <button type="submit" class="login-button">Sign In</button>
+        
+        <p class="demo-info">
+          <strong>Demo Credentials:</strong><br>
+          manager / password123<br>
+          employee / password123
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="mainApp" class="hidden">
+
   <!-- SIDEBAR -->
 
   <aside class="sidebar">
@@ -384,6 +425,8 @@
     </div>
 
   </div>
+
+  </div><!-- End of mainApp -->
 
   <script src="script.js"></script>
 

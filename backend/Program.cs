@@ -12,6 +12,9 @@ builder.Services.AddControllers();
 // 1.a Register report generator service
 builder.Services.AddScoped<backend.Reports.IReportService, backend.Reports.ReportService>();
 
+// 1.b Register authentication service
+builder.Services.AddScoped<backend.Auth.IAuthService, backend.Auth.AuthService>();
+
 // 2. Open up permissions so your local browser doesn't block incoming data
 builder.Services.AddCors(options =>
 {

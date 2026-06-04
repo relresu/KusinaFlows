@@ -1,6 +1,93 @@
-/* Write manager for all access, employee for stock-in and stock-out only */
+// Authentication & User Management
+let currentUser = null;
+const apiBaseUrl = "http://localhost:5244";
 
-const currentUserRole = "manager";
+// Check if user is already logged in
+function initializeApp() {
+  const storedUser = localStorage.getItem('currentUser');
+  if (storedUser) {
+    currentUser = JSON.parse(storedUser);
+    showMainApp();
+    applyUserRole();
+    renderInventory();
+  } else {
+    showLoginPage();
+  }
+}
+
+function showLoginPage() {
+  document.getElementById('loginPage').classList.remove('hidden');
+  document.getElementById('mainApp').classList.add('hidden');
+}
+
+function showMainApp() {
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+  updateTopbarWithUser();
+}
+
+function updateTopbarWithUser() {
+  const topbar = document.querySelector('.topbar h1');
+  if (topbar && currentUser) {
+    topbar.textContent = `Welcome, ${currentUser.fullName}!`;
+  }
+}
+
+async function handleLogin(event) {
+  event.preventDefault();
+  
+  const username = document.getElementById('loginUsername').value;
+  const password = document.getElementById('loginPassword').value;
+  
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await response.json();
+    
+    if (data.success && data.user) {
+      currentUser = data.user;
+      localStorage.setItem('currentUser', JSON.stringify(currentUser));
+      document.getElementById('loginForm').reset();
+      showMainApp();
+      applyUserRole();
+      renderInventory();
+    } else {
+      alert('Login failed: ' + (data.message || 'Invalid credentials'));
+    }
+  } catch (error) {
+    alert('Error connecting to server. Make sure backend is running on ' + apiBaseUrl);
+    console.error(error);
+  }
+}
+
+function handleLogout() {
+  if (confirm('Are you sure you want to log out?')) {
+    localStorage.removeItem('currentUser');
+    currentUser = null;
+    showLoginPage();
+  }
+}
+
+// User role management
+const currentUserRole = () => currentUser?.role || "employee";
+
+function applyUserRole() {
+  if (currentUserRole() === "employee") {
+    document.querySelectorAll(".manager-only").forEach(element => {
+      element.classList.add("hidden");
+    });
+  } else {
+    document.querySelectorAll(".manager-only").forEach(element => {
+      element.classList.remove("hidden");
+    });
+  }
+}
+
+/* Write manager for all access, employee for stock-in and stock-out only */
 
 let inventory = [];
 let stockHistory = [];
@@ -10,7 +97,6 @@ let stockRequests = [];
 
 let editingItemId = null;
 let currentStockAction = "";
-const apiBaseUrl = "http://localhost:5244";
 
 /* Dom elements */
 
@@ -67,26 +153,6 @@ const expenseSupplier =
 
 const expenseDateTime =
   document.getElementById("expenseDateTime");
-
-/* User roles */
-
-function applyUserRole(){
-
-  if(currentUserRole === "employee"){
-
-    document
-      .querySelectorAll(".manager-only")
-      .forEach(element => {
-
-        element.classList.add("hidden");
-
-      });
-
-  }
-
-}
-
-applyUserRole();
 
 /* Stock movement / expense helpers */
 
@@ -535,7 +601,7 @@ function renderInventory(filteredItems = inventory){
 
       <td>
 
-        ${currentUserRole === "manager" ? `
+        ${currentUserRole() === "manager" ? `
 
           <button
             class="action-btn"
@@ -1015,11 +1081,11 @@ document
 document
   .getElementById("logoutBtn")
   .addEventListener("click", () => {
-
-    alert("Logging out...");
-
+    handleLogout();
   });
 
-/* Initialize */
+/* Login Form Handler */
+document.getElementById("loginForm")?.addEventListener("submit", handleLogin);
 
-renderInventory();
+/* Initialize */
+initializeApp();
