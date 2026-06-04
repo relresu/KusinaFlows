@@ -1,14 +1,24 @@
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// QuestPDF license configuration for local development and community use
+QuestPDF.Settings.License = LicenseType.Community;
 
 // 1. Tell C# you are building data controllers (APIs)
 builder.Services.AddControllers();
+
+// 1.a Register report generator service
+builder.Services.AddScoped<backend.Reports.IReportService, backend.Reports.ReportService>();
 
 // 2. Open up permissions so your local browser doesn't block incoming data
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://127.0.0.1:5500", "http://localhost:5500") // Default Live Server ports
+        // Allow development requests from local frontend servers and file:// pages.
+        policy.AllowAnyOrigin()
               .AllowAnyMethod()
               .AllowAnyHeader();
     });

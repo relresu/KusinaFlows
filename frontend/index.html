@@ -103,6 +103,13 @@
           Stock-Out
         </button>
 
+        <button
+          id="addExpenseBtn"
+          class="manager-only"
+        >
+          Add Expense
+        </button>
+
       </div>
 
     </header>
@@ -308,6 +315,64 @@
           <button
             type="button"
             id="closeStockModal"
+          >
+            Cancel
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+  <!-- EXPENSE MODAL -->
+
+  <div class="modal hidden" id="expenseModal">
+
+    <div class="modal-content">
+
+      <h2>
+        Add Expense
+      </h2>
+
+      <form id="expenseForm">
+
+        <select id="expenseItemSelect" required>
+        </select>
+
+        <input
+          type="number"
+          id="expenseAmount"
+          placeholder="Expense Amount"
+          min="0"
+          step="0.01"
+          required
+        >
+
+        <input
+          type="text"
+          id="expenseSupplier"
+          placeholder="Supplier"
+          required
+        >
+
+        <input
+          type="datetime-local"
+          id="expenseDateTime"
+          required
+        >
+
+        <div class="modal-buttons">
+
+          <button type="submit">
+            Save Expense
+          </button>
+
+          <button
+            type="button"
+            id="closeExpenseModal"
           >
             Cancel
           </button>

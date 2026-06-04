@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "C:\\OOP Project\\KusinaFlows\\backend\\backend.csproj": {}
+    "C:\\Users\\User\\Downloads\\OOP\\KusinaFlows\\backend\\backend.csproj": {}
   },
   "projects": {
-    "C:\\OOP Project\\KusinaFlows\\backend\\backend.csproj": {
+    "C:\\Users\\User\\Downloads\\OOP\\KusinaFlows\\backend\\backend.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\OOP Project\\KusinaFlows\\backend\\backend.csproj",
+        "projectUniqueName": "C:\\Users\\User\\Downloads\\OOP\\KusinaFlows\\backend\\backend.csproj",
         "projectName": "backend",
-        "projectPath": "C:\\OOP Project\\KusinaFlows\\backend\\backend.csproj",
-        "packagesPath": "C:\\Users\\kerby\\.nuget\\packages\\",
-        "outputPath": "C:\\OOP Project\\KusinaFlows\\backend\\obj\\",
+        "projectPath": "C:\\Users\\User\\Downloads\\OOP\\KusinaFlows\\backend\\backend.csproj",
+        "packagesPath": "C:\\Users\\User\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\User\\Downloads\\OOP\\KusinaFlows\\backend\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\kerby\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\User\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
@@ -53,6 +53,10 @@
             "Npgsql": {
               "target": "Package",
               "version": "[10.0.3, )"
+            },
+            "QuestPDF": {
+              "target": "Package",
+              "version": "[2026.5.0, )"
             }
           },
           "imports": [

@@ -4,10 +4,13 @@ const currentUserRole = "manager";
 
 let inventory = [];
 let stockHistory = [];
+let stockMovements = [];
+let expenses = [];
 let stockRequests = [];
 
 let editingItemId = null;
 let currentStockAction = "";
+const apiBaseUrl = "http://localhost:5244";
 
 /* Dom elements */
 
@@ -29,20 +32,41 @@ const itemModal =
 const stockModal =
   document.getElementById("stockModal");
 
+const expenseModal =
+  document.getElementById("expenseModal");
+
 const itemForm =
   document.getElementById("itemForm");
 
 const stockForm =
   document.getElementById("stockForm");
 
+const expenseForm =
+  document.getElementById("expenseForm");
+
 const stockItemSelect =
   document.getElementById("stockItemSelect");
+
+const expenseItemSelect =
+  document.getElementById("expenseItemSelect");
 
 const searchInput =
   document.getElementById("searchInput");
 
 const modalTitle =
   document.getElementById("modalTitle");
+
+const addExpenseBtn =
+  document.getElementById("addExpenseBtn");
+
+const expenseAmount =
+  document.getElementById("expenseAmount");
+
+const expenseSupplier =
+  document.getElementById("expenseSupplier");
+
+const expenseDateTime =
+  document.getElementById("expenseDateTime");
 
 /* User roles */
 
@@ -63,6 +87,206 @@ function applyUserRole(){
 }
 
 applyUserRole();
+
+/* Stock movement / expense helpers */
+
+function recordStockMovement(item, quantity, action) {
+  const movement = {
+    itemId: item.id,
+    itemName: item.name,
+    action,
+    quantity,
+    timestamp: new Date().toISOString(),
+    note: action === "stock-in" ? "Stock received" : "Stock issued"
+  };
+
+  stockMovements.push(movement);
+  stockHistory.push(
+    `${formatDateTime(movement.timestamp)} - ${movement.action.toUpperCase()}: ${movement.itemName} (${movement.quantity})`
+  );
+
+  return movement;
+}
+
+function recordExpense(item, amount, supplier, timestamp) {
+  const expense = {
+    itemId: item.id,
+    itemName: item.name,
+    amount,
+    supplier,
+    timestamp,
+    description: `Expense for ${item.name}`
+  };
+
+  expenses.push(expense);
+  return expense;
+}
+
+function generateStockMovementReport(startDate, endDate) {
+  const filtered = stockMovements.filter(movement => {
+    const time = new Date(movement.timestamp).getTime();
+    return time >= startDate.getTime() && time <= endDate.getTime();
+  });
+
+  if (filtered.length === 0) {
+    return "No stock movements found for the selected period.";
+  }
+
+  const lines = filtered.map(movement =>
+    `${formatDateTime(movement.timestamp)} - ${movement.action.toUpperCase()} - ${movement.itemName} - ${movement.quantity}`
+  );
+
+  return [
+    `Stock movement report from ${formatDateTime(startDate.toISOString())} to ${formatDateTime(endDate.toISOString())}:`,
+    "",
+    ...lines
+  ].join("\n");
+}
+
+function generateExpenseReport(startDate, endDate) {
+  const filtered = expenses.filter(expense => {
+    const time = new Date(expense.timestamp).getTime();
+    return time >= startDate.getTime() && time <= endDate.getTime();
+  });
+
+  if (filtered.length === 0) {
+    return "No expenses found for the selected period.";
+  }
+
+  const lines = filtered.map(expense =>
+    `${formatDateTime(expense.timestamp)} - ${expense.itemName} - ₱${expense.amount.toFixed(2)} - ${expense.supplier}`
+  );
+
+  const total = filtered.reduce((sum, expense) => sum + expense.amount, 0);
+
+  return [
+    `Expense report from ${formatDateTime(startDate.toISOString())} to ${formatDateTime(endDate.toISOString())}:`,
+    "",
+    ...lines,
+    "",
+    `Total expenses: ₱${total.toFixed(2)}`
+  ].join("\n");
+}
+
+function formatDateTime(value) {
+  return new Date(value).toLocaleString("en-PH", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function promptDateRange(message) {
+  const start = prompt(`${message}\nEnter start date/time (YYYY-MM-DDTHH:MM)`);
+  const end = prompt(`${message}\nEnter end date/time (YYYY-MM-DDTHH:MM)`);
+
+  if (!start || !end) {
+    return null;
+  }
+
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+    alert("Invalid date/time format. Use YYYY-MM-DDTHH:MM.");
+    return null;
+  }
+
+  return { startDate, endDate };
+}
+
+/* Report download */
+
+document.getElementById("reportsBtn")?.addEventListener("click", () => {
+  downloadInventoryReport();
+});
+
+async function downloadInventoryReport() {
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/report/inventory`, {
+      method: "GET"
+    });
+
+    if (!response.ok) {
+      alert("Failed to generate report: " + response.statusText);
+      return;
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "inventory-report.pdf";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    alert("Error generating report. See console for details.");
+    console.error(error);
+  }
+}
+
+function buildReportQuery(startDate, endDate) {
+  const params = new URLSearchParams();
+  params.append("startDate", startDate.toISOString());
+  params.append("endDate", endDate.toISOString());
+  return params.toString();
+}
+
+async function downloadStockMovementReport(startDate, endDate) {
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/report/stock-movements?${buildReportQuery(startDate, endDate)}`, {
+      method: "GET"
+    });
+
+    if (!response.ok) {
+      alert("Failed to generate stock movement report: " + response.statusText);
+      return;
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "stock-movement-report.pdf";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    alert("Error generating stock movement report. See console for details.");
+    console.error(error);
+  }
+}
+
+async function downloadExpenseReport(startDate, endDate) {
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/report/expenses?${buildReportQuery(startDate, endDate)}`, {
+      method: "GET"
+    });
+
+    if (!response.ok) {
+      alert("Failed to generate expense report: " + response.statusText);
+      return;
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "expense-report.pdf";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    alert("Error generating expense report. See console for details.");
+    console.error(error);
+  }
+}
 
 /* Inventory Value */
 
@@ -203,16 +427,12 @@ itemForm.addEventListener("submit", (e) => {
 
   if(editingItemId === null){
 
-    inventory.push({
-
+    const item = {
       id: Date.now(),
-
       name,
       category,
       price,
-
       expanded: false,
-
       batches: [
         {
           batchId: Date.now(),
@@ -220,12 +440,10 @@ itemForm.addEventListener("submit", (e) => {
           utd
         }
       ]
+    };
 
-    });
-
-    stockHistory.push(
-      `Added item: ${name}`
-    );
+    inventory.push(item);
+    recordStockMovement(item, quantity, "stock-in");
 
   }
 
@@ -525,6 +743,7 @@ searchInput.addEventListener("keyup", () => {
 function populateStockDropdown(){
 
   stockItemSelect.innerHTML = "";
+  expenseItemSelect.innerHTML = "";
 
   inventory.forEach(item => {
 
@@ -548,6 +767,13 @@ function populateStockDropdown(){
 
     stockItemSelect.appendChild(option);
 
+  });
+
+  inventory.forEach(item => {
+    const option = document.createElement("option");
+    option.value = item.id;
+    option.textContent = item.name;
+    expenseItemSelect.appendChild(option);
   });
 
 }
@@ -608,6 +834,55 @@ document
 
   });
 
+/* Add Expense */
+
+addExpenseBtn?.addEventListener("click", () => {
+  expenseForm.reset();
+  expenseDateTime.value = new Date().toISOString().slice(0, 16);
+  expenseModal.classList.remove("hidden");
+});
+
+/* Close Expense Modal */
+
+document
+  .getElementById("closeExpenseModal")
+  .addEventListener("click", () => {
+
+    expenseModal.classList.add("hidden");
+
+  });
+
+/* Expense Transaction */
+
+expenseForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+
+  const itemId = Number(expenseItemSelect.value);
+  const amount = parseFloat(expenseAmount.value);
+  const supplier = expenseSupplier.value.trim();
+  const timestamp = expenseDateTime.value;
+
+  if (!itemId || isNaN(amount) || amount <= 0 || !supplier || !timestamp) {
+    alert("Enter valid expense details.");
+    return;
+  }
+
+  const item = inventory.find(item => item.id === itemId);
+
+  if (!item) {
+    alert("Selected item no longer exists.");
+    return;
+  }
+
+  recordExpense(item, amount, supplier, timestamp);
+  stockHistory.push(
+    `${formatDateTime(timestamp)} - Expense: ${item.name} ₱${amount.toFixed(2)} via ${supplier}`
+  );
+
+  expenseModal.classList.add("hidden");
+  alert("Expense recorded.");
+});
+
 /* Stock Transaction */
 
 stockForm.addEventListener("submit", (e) => {
@@ -658,6 +933,8 @@ stockForm.addEventListener("submit", (e) => {
 
     });
 
+    recordStockMovement(item, quantity, "stock-in");
+
   }
 
   /* STOCK-OUT */
@@ -699,11 +976,9 @@ stockForm.addEventListener("submit", (e) => {
         batch => batch.quantity > 0
       );
 
-  }
+    recordStockMovement(item, quantity, "stock-out");
 
-  stockHistory.push(
-    `${currentStockAction}: ${item.name}`
-  );
+  }
 
   renderInventory();
 
@@ -714,30 +989,13 @@ stockForm.addEventListener("submit", (e) => {
 /* Reports */
 
 document
-  .getElementById("reportsBtn")
-  .addEventListener("click", () => {
-
-    alert(
-      `Total Items: ${inventory.length}
-
-Inventory Value:
-₱${formatPrice(
-  calculateInventoryValue()
-)}`
-    );
-
-  });
-
-document
   .getElementById("financialBtn")
   .addEventListener("click", () => {
 
-    alert(
-      `Inventory Value:
-₱${formatPrice(
-  calculateInventoryValue()
-)}`
-    );
+    const range = promptDateRange("Generate expense report");
+    if (!range) return;
+
+    downloadExpenseReport(range.startDate, range.endDate);
 
   });
 
@@ -745,17 +1003,10 @@ document
   .getElementById("stockHistoryBtn")
   .addEventListener("click", () => {
 
-    if(stockHistory.length === 0){
+    const range = promptDateRange("Generate stock movement report");
+    if (!range) return;
 
-      alert("No stock history.");
-
-      return;
-
-    }
-
-    alert(
-      stockHistory.join("\n")
-    );
+    downloadStockMovementReport(range.startDate, range.endDate);
 
   });
 
